@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Comparador de Convênios</title>
+
+<style>
+    :root {
+        --bg: #f5f7fa;
+        --card: #ffffff;
+        --text: #222;
+        --subtext: #555;
+        --border: #ccc;
+        --result-bg: #f9fafb;
+        --button: #2563eb;
+    }
+
+    body.dark {
+        --bg: #0f172a;
+        --card: #1e293b;
+        --text: #e5e7eb;
+        --subtext: #9ca3af;
+        --border: #334155;
+        --result-bg: #020617;
+        --button: #3b82f6;
+    }
+
+    * {
+        box-sizing: border-box;
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial;
+    }
+
+    body {
+        margin: 0;
+        padding: 20px;
+        background: var(--bg);
+        color: var(--text);
+        transition: background 0.2s, color 0.2s;
+    }
+
+    h1 {
+        margin-bottom: 5px;
+        font-size: 22px;
+    }
+
+    .subtitulo {
+        font-size: 14px;
+        color: var(--subtext);
+        margin-bottom: 15px;
+    }
+
+    .topo {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+    }
+
+    .topo button {
+        padding: 6px 14px;
+        font-size: 13px;
+        border-radius: 6px;
+        background: var(--button);
+        color: #fff;
+        border: none;
+        cursor: pointer;
+    }
+
+    .container {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+        height: calc(100vh - 190px);
+    }
+
+    .card {
+        background: var(--card);
+        border-radius: 10px;
+        padding: 15px;
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+
+    .card h2 {
+        font-size: 16px;
+        margin-bottom: 5px;
+    }
+
+    .card p {
+        font-size: 13px;
+        color: var(--subtext);
+        margin-bottom: 10px;
+    }
+
+    textarea {
+        flex: 1;
+        resize: none;
+        padding: 10px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        font-size: 13px;
+        background: transparent;
+        color: var(--text);
+    }
+
+    .resultado {
+        flex: 1;
+        background: var(--result-bg);
+        border: 1px dashed var(--border);
+        border-radius: 6px;
+        padding: 10px;
+        font-size: 13px;
+        white-space: pre-wrap;
+        overflow-y: auto;
+    }
+
+    .acoes {
+        margin-top: 20px;
+        display: flex;
+        justify-content: center;
+        gap: 15px;
+    }
+
+    .acoes button {
+        padding: 12px 26px;
+        font-size: 14px;
+        font-weight: 600;
+        border-radius: 8px;
+        border: none;
+        cursor: pointer;
+        color: #fff;
+        background: var(--button);
+    }
+
+    .badge {
+        font-size: 12px;
+        background: #64748b;
+        color: #fff;
+        padding: 3px 8px;
+        border-radius: 12px;
+        margin-left: 6px;
+    }
+</style>
+</head>
+
+<body>
+
+<div class="topo">
+    <div>
+        <h1>Comparador de Códigos</h1>
+        <div class="subtitulo">
+            Apenas códigos com <b>exatamente 8 dígitos</b> são considerados.
+        </div>
+    </div>
+    <button onclick="toggleDark()">🌙 Modo escuro</button>
+</div>
+
+<div class="container">
+
+    <div class="card">
+        <h2>Korus</h2>
+        <p>Origem principal</p>
+        <textarea id="textoA" placeholder="Cole aqui o texto do Korus"></textarea>
+    </div>
+
+    <div class="card">
+        <h2>Presentes no Korus e NÃO no Site <span class="badge" id="qtdDiferenca">0</span></h2>
+        <p>Códigos exclusivos do Korus</p>
+        <div id="resultadoDiferenca" class="resultado"></div>
+    </div>
+
+    <div class="card">
+        <h2>Autorizações</h2>
+        <p>Base de comparação</p>
+        <textarea id="textoB" placeholder="Cole aqui o texto B"></textarea>
+    </div>
+
+    <div class="card">
+        <h2>Repetições no Korus <span class="badge" id="qtdRepetidos">0</span></h2>
+        <p>Códigos repetidos</p>
+        <div id="resultadoRepetidos" class="resultado"></div>
+    </div>
+
+</div>
+
+<div class="acoes">
+    <button onclick="processar()">PROCESSAR</button>
+    <button onclick="reiniciar()">REINICIAR</button>
+</div>
+
+<script>
+function extrairCodigos(texto) {
+    return texto.match(/(?<!\d)\d{8}(?!\d)/g) || [];
+}
+
+function processar() {
+    const textoA = document.getElementById("textoA").value;
+    const textoB = document.getElementById("textoB").value;
+
+    const codigosA = extrairCodigos(textoA);
+    const codigosB = new Set(extrairCodigos(textoB));
+
+    const unicosA = [...new Set(codigosA)];
+    const diferenca = unicosA.filter(c => !codigosB.has(c));
+
+    document.getElementById("resultadoDiferenca").textContent =
+        diferenca.length ? diferenca.join("\n") : "Nenhum código exclusivo encontrado.";
+
+    document.getElementById("qtdDiferenca").textContent = diferenca.length;
+
+    const contador = {};
+    codigosA.forEach(c => contador[c] = (contador[c] || 0) + 1);
+
+    const repetidos = Object.entries(contador)
+        .filter(([_, qtd]) => qtd > 1)
+        .map(([cod, qtd]) => `${cod} x${qtd}`);
+
+    document.getElementById("resultadoRepetidos").textContent =
+        repetidos.length ? repetidos.join("\n") : "Nenhuma repetição encontrada.";
+
+    document.getElementById("qtdRepetidos").textContent = repetidos.length;
+}
+
+function reiniciar() {
+    document.getElementById("textoA").value = "";
+    document.getElementById("textoB").value = "";
+    document.getElementById("resultadoDiferenca").textContent = "";
+    document.getElementById("resultadoRepetidos").textContent = "";
+    document.getElementById("qtdDiferenca").textContent = "0";
+    document.getElementById("qtdRepetidos").textContent = "0";
+}
+
+function toggleDark() {
+    document.body.classList.toggle("dark");
+}
+</script>
+
+</body>
+</html>
